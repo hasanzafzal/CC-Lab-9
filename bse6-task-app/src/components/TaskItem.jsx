@@ -1,50 +1,29 @@
 import { supabase } from '../lib/supabaseClient'
 
-export function TaskItem({ task, onTaskUpdated, onTaskDeleted }) {
-  const toggleComplete = async () => {
-    try {
-      const { error } = await supabase
-        .from('tasks')
-        .update({ completed: !task.completed })
-        .eq('id', task.id)
-
-      if (error) throw error
-      if (onTaskUpdated) onTaskUpdated()
-    } catch (error) {
-      console.error('Error updating task:', error.message)
-    }
+export function TaskItem({ task, onUpdate }) {
+  const toggle = async () => {
+    await supabase.from('tasks')
+      .update({ is_complete: !task.is_complete }).eq('id', task.id)
+    onUpdate()
   }
-
-  const deleteTask = async () => {
-    try {
-      const { error } = await supabase
-        .from('tasks')
-        .delete()
-        .eq('id', task.id)
-
-      if (error) throw error
-      if (onTaskDeleted) onTaskDeleted()
-    } catch (error) {
-      console.error('Error deleting task:', error.message)
-    }
+  const remove = async () => {
+    if (!window.confirm('Delete this task?')) return
+    await supabase.from('tasks').delete().eq('id', task.id)
+    onUpdate()
   }
-
+  const colours = { high: '#c0392b', medium: '#e67e22', low: '#27ae60' }
   return (
-    <div className={`task-item ${task.completed ? 'completed' : ''}`}>
-      <div className="task-content">
-        <input
-          type="checkbox"
-          checked={task.completed}
-          onChange={toggleComplete}
-        />
-        <div>
-          <h3>{task.title}</h3>
-          {task.description && <p>{task.description}</p>}
-        </div>
+    <div className={`task-item ${task.is_complete ? 'completed' : ''}`}>
+      <div className='task-main'>
+        <input type='checkbox' checked={task.is_complete} onChange={toggle} />
+        <span className='task-title'>{task.title}</span>
       </div>
-      <button onClick={deleteTask} className="delete-btn">
-        Delete
-      </button>
+      <div className='task-meta'>
+        <span className='badge' style={{ background: colours[task.priority] }}>
+          {task.priority}
+        </span>
+        <button className='del-btn' onClick={remove}>Delete</button>
+      </div>
     </div>
   )
 }

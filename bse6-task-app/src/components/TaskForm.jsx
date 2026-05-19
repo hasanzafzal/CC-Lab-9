@@ -3,60 +3,29 @@ import { supabase } from '../lib/supabaseClient'
 
 export function TaskForm({ onTaskAdded }) {
   const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [priority, setPriority] = useState('medium')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
-    setError('')
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('You must be logged in to add tasks')
-
-      const { error } = await supabase
-        .from('tasks')
-        .insert([
-          {
-            title,
-            description,
-            user_id: user.id,
-            completed: false,
-          },
-        ])
-
-      if (error) throw error
-
-      setTitle('')
-      setDescription('')
-      if (onTaskAdded) onTaskAdded()
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
-    }
+    if (!title.trim()) return
+    const { error } = await supabase
+      .from('tasks')
+      .insert([{ title, priority, user_id: userId }])
+    if (!error) { setTitle(''); onTaskAdded() }
+    else alert('Error: ' + error.message)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="task-form">
-      <input
-        type="text"
-        placeholder="Task title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-      />
-      <textarea
-        placeholder="Task description (optional)"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <button type="submit" disabled={loading}>
-        {loading ? 'Adding...' : 'Add Task'}
-      </button>
-      {error && <p className="error">{error}</p>}
+    <form className='task-form' onSubmit={handleSubmit}>
+      <h3>Add New Task</h3>
+      <input type='text' placeholder='Task title' value={title}
+        onChange={e => setTitle(e.target.value)} required />
+      <select value={priority} onChange={e => setPriority(e.target.value)}>
+        <option value='low'>Low</option>
+        <option value='medium'>Medium</option>
+        <option value='high'>High</option>
+      </select>
+      <button type='submit'>Add Task</button>
     </form>
   )
 }
